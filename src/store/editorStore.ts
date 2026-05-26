@@ -1,0 +1,501 @@
+import { create } from "zustand";
+
+export type ActiveTab = "blocks" | "brand-kit";
+export type BlockType = "header" | "footer" | "bundle-1" | "bundle-2" | "bundle-3";
+export type BundleLayout = "all-main" | "all-sub" | "main-sub";
+
+export interface HeaderConfig {
+  avatarImage: string | null;
+  showLogo: boolean;
+  playerName: string;
+  balanceImage: string | null;
+  balanceAmount: string;
+}
+
+export const DEFAULT_HEADER_CONFIG: HeaderConfig = {
+  avatarImage: null,
+  showLogo: true,
+  playerName: "Royal_Princess",
+  balanceImage: null,
+  balanceAmount: "500,000,000",
+};
+
+export interface ProductItem {
+  image: string | null;
+  amount: string;
+  showSale: boolean;
+  saleAmount: string;
+}
+
+export type ButtonStyle = "fixed" | "floating";
+export type LeftDecoration = "emblem" | "leftRibbon" | null;
+export type RightDecoration = "badge" | "rightRibbon" | null;
+
+export interface BundleConfig {
+  layout: BundleLayout;
+  bgImage: string | null;
+  leftDecoration: LeftDecoration;
+  rightDecoration: RightDecoration;
+  mainProduct: ProductItem;
+  subProducts: ProductItem[];
+  buttonAmount: string;
+  buttonStyle: ButtonStyle;
+}
+
+export const DEFAULT_BUNDLE_CONFIG: BundleConfig = {
+  layout: "main-sub",
+  bgImage: null,
+  leftDecoration: null,
+  rightDecoration: null,
+  mainProduct: { image: null, amount: "200,000", showSale: false, saleAmount: "100,000" },
+  subProducts: [
+    { image: null, amount: "200,000", showSale: false, saleAmount: "100,000" },
+    { image: null, amount: "200,000", showSale: false, saleAmount: "100,000" },
+    { image: null, amount: "200,000", showSale: false, saleAmount: "100,000" },
+    { image: null, amount: "200,000", showSale: false, saleAmount: "100,000" },
+    { image: null, amount: "200,000", showSale: false, saleAmount: "100,000" },
+    { image: null, amount: "200,000", showSale: false, saleAmount: "100,000" },
+  ],
+  buttonAmount: "$99.90",
+  buttonStyle: "fixed",
+};
+
+export interface Block {
+  id: string;
+  type: BlockType;
+  label: string;
+  config: BundleConfig;
+  headerConfig: HeaderConfig;
+}
+
+export interface Section {
+  id: string;
+  title: string;
+  collapsed: boolean;
+  offers: Block[];
+}
+
+// RootItem: loose offer OR a section containing multiple offers
+export type RootItem =
+  | { kind: "offer"; block: Block }
+  | { kind: "section"; section: Section };
+
+export interface BrandKit {
+  logo: string | null;
+  backgroundImage: string | null;
+  buttonImage: string | null;
+  badge: string | null;
+  emblem: string | null;
+  leftRibbon: string | null;
+  rightRibbon: string | null;
+  font: string | null;
+}
+
+interface EditorStore {
+  activeTab: ActiveTab;
+  activeBlock: string;
+  headerBlock: Block;
+  footerBlock: Block;
+  items: RootItem[];
+  brandKit: BrandKit;
+
+  setActiveTab: (tab: ActiveTab) => void;
+  setActiveBlock: (id: string) => void;
+
+  addOffer: (type: BlockType, label: string) => void;
+  removeOffer: (id: string) => void;
+  duplicateOffer: (id: string) => void;
+  renameOffer: (id: string, label: string) => void;
+  updateBlock: (id: string, config: Partial<BundleConfig>) => void;
+  updateHeaderConfig: (config: Partial<HeaderConfig>) => void;
+  reorderItems: (items: RootItem[]) => void;
+  groupOffers: (dragId: string, dropId: string) => void;
+  moveOfferToSection: (offerId: string, toSectionId: string, toIndex: number) => void;
+  moveOfferOutOfSection: (offerId: string, sectionId: string, toIndex: number) => void;
+  moveOfferBetweenSections: (offerId: string, fromSectionId: string, toSectionId: string, toIndex: number) => void;
+  reorderOffersInSection: (sectionId: string, offers: Block[]) => void;
+  renameSection: (sectionId: string, title: string) => void;
+  removeSection: (sectionId: string) => void;
+  toggleSectionCollapse: (sectionId: string) => void;
+  uploadAsset: (key: keyof BrandKit, file: File | null) => void;
+}
+
+let _idSeq = 0;
+function uid(prefix: string) { return `${prefix}-${Date.now()}-${++_idSeq}`; }
+
+/* ─── Helper: find a block anywhere (header, footer, items) ─── */
+export function findBlockAnywhere(
+  headerBlock: Block,
+  footerBlock: Block,
+  items: RootItem[],
+  blockId: string
+): Block | undefined {
+  if (headerBlock.id === blockId) return headerBlock;
+  if (footerBlock.id === blockId) return footerBlock;
+  for (const item of items) {
+    if (item.kind === "offer" && item.block.id === blockId) return item.block;
+    if (item.kind === "section") {
+      const found = item.section.offers.find((b) => b.id === blockId);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+/* ─── Helper: find which section an offer is in ─── */
+export function findSectionOfOffer(items: RootItem[], offerId: string): Section | undefined {
+  for (const item of items) {
+    if (item.kind === "section") {
+      if (item.section.offers.some((b) => b.id === offerId)) {
+        return item.section;
+      }
+    }
+  }
+  return undefined;
+}
+
+const DEFAULT_HEADER_BLOCK: Block = {
+  id: "header-default",
+  type: "header",
+  label: "Header",
+  config: { ...DEFAULT_BUNDLE_CONFIG },
+  headerConfig: { ...DEFAULT_HEADER_CONFIG },
+};
+
+const DEFAULT_FOOTER_BLOCK: Block = {
+  id: "footer-default",
+  type: "footer",
+  label: "Footer",
+  config: { ...DEFAULT_BUNDLE_CONFIG },
+  headerConfig: { ...DEFAULT_HEADER_CONFIG },
+};
+
+export const useEditorStore = create<EditorStore>((set) => ({
+  activeTab: "blocks",
+  activeBlock: "",
+  headerBlock: { ...DEFAULT_HEADER_BLOCK },
+  footerBlock: { ...DEFAULT_FOOTER_BLOCK },
+  items: [],
+  brandKit: {
+    logo: null,
+    backgroundImage: null,
+    buttonImage: null,
+    badge: null,
+    emblem: null,
+    leftRibbon: null,
+    rightRibbon: null,
+    font: null,
+  },
+
+  setActiveTab: (tab) => set({ activeTab: tab }),
+  setActiveBlock: (id) => set({ activeBlock: id }),
+
+  addOffer: (type, label) =>
+    set((state) => {
+      const id = uid(type);
+      const newBlock: Block = {
+        id,
+        type,
+        label,
+        config: { ...DEFAULT_BUNDLE_CONFIG },
+        headerConfig: { ...DEFAULT_HEADER_CONFIG },
+      };
+      return {
+        activeTab: "blocks",
+        activeBlock: id,
+        items: [...state.items, { kind: "offer", block: newBlock }],
+      };
+    }),
+
+  removeOffer: (id) =>
+    set((state) => {
+      const newItems = state.items
+        .map((item): RootItem | null => {
+          if (item.kind === "offer") {
+            return item.block.id === id ? null : item;
+          }
+          // section — remove from offers
+          const newOffers = item.section.offers.filter((b) => b.id !== id);
+          if (newOffers.length === item.section.offers.length) return item; // not in this section
+          if (newOffers.length === 0) return null; // dissolve empty section
+          return { kind: "section", section: { ...item.section, offers: newOffers } };
+        })
+        .filter((item): item is RootItem => item !== null);
+      return {
+        items: newItems,
+        activeBlock: state.activeBlock === id ? "" : state.activeBlock,
+      };
+    }),
+
+  duplicateOffer: (id) =>
+    set((state) => {
+      let newId = "";
+
+      // Search in loose items
+      for (let i = 0; i < state.items.length; i++) {
+        const item = state.items[i];
+        if (item.kind === "offer" && item.block.id === id) {
+          newId = uid(item.block.type);
+          const copy: Block = { ...item.block, id: newId, label: `${item.block.label} copy` };
+          const newItems = [...state.items];
+          newItems.splice(i + 1, 0, { kind: "offer", block: copy });
+          return { items: newItems, activeBlock: newId };
+        }
+        if (item.kind === "section") {
+          const idx = item.section.offers.findIndex((b) => b.id === id);
+          if (idx !== -1) {
+            const original = item.section.offers[idx];
+            newId = uid(original.type);
+            const copy: Block = { ...original, id: newId, label: `${original.label} copy` };
+            const newOffers = [...item.section.offers];
+            newOffers.splice(idx + 1, 0, copy);
+            const newItems = state.items.map((it, j) =>
+              j === i
+                ? { kind: "section" as const, section: { ...item.section, offers: newOffers } }
+                : it
+            );
+            return { items: newItems, activeBlock: newId };
+          }
+        }
+      }
+      return {};
+    }),
+
+  renameOffer: (id, label) =>
+    set((state) => ({
+      items: state.items.map((item): RootItem => {
+        if (item.kind === "offer") {
+          return item.block.id === id ? { kind: "offer", block: { ...item.block, label } } : item;
+        }
+        return {
+          kind: "section",
+          section: {
+            ...item.section,
+            offers: item.section.offers.map((b) => (b.id === id ? { ...b, label } : b)),
+          },
+        };
+      }),
+    })),
+
+  updateBlock: (id, config) =>
+    set((state) => {
+      // Check header/footer
+      if (state.headerBlock.id === id) {
+        return { headerBlock: { ...state.headerBlock, config: { ...state.headerBlock.config, ...config } } };
+      }
+      if (state.footerBlock.id === id) {
+        return { footerBlock: { ...state.footerBlock, config: { ...state.footerBlock.config, ...config } } };
+      }
+      return {
+        items: state.items.map((item): RootItem => {
+          if (item.kind === "offer") {
+            return item.block.id === id
+              ? { kind: "offer", block: { ...item.block, config: { ...item.block.config, ...config } } }
+              : item;
+          }
+          return {
+            kind: "section",
+            section: {
+              ...item.section,
+              offers: item.section.offers.map((b) =>
+                b.id === id ? { ...b, config: { ...b.config, ...config } } : b
+              ),
+            },
+          };
+        }),
+      };
+    }),
+
+  updateHeaderConfig: (config) =>
+    set((state) => ({
+      headerBlock: {
+        ...state.headerBlock,
+        headerConfig: { ...state.headerBlock.headerConfig, ...config },
+      },
+    })),
+
+  reorderItems: (items) => set({ items }),
+
+  groupOffers: (dragId, dropId) =>
+    set((state) => {
+      // Both must be loose offers at root level
+      const dragItem = state.items.find(
+        (item) => item.kind === "offer" && item.block.id === dragId
+      );
+      const dropItem = state.items.find(
+        (item) => item.kind === "offer" && item.block.id === dropId
+      );
+      if (!dragItem || !dropItem || dragItem.kind !== "offer" || dropItem.kind !== "offer") {
+        return {};
+      }
+
+      const dragBlock = dragItem.block;
+      const dropBlock = dropItem.block;
+
+      // Count existing sections for title
+      const sectionCount = state.items.filter((item) => item.kind === "section").length;
+
+      const newSection: Section = {
+        id: uid("section"),
+        title: `Section ${sectionCount + 1}`,
+        collapsed: false,
+        offers: [dragBlock, dropBlock],
+      };
+
+      // Find where dropId was — insert section there, remove both originals
+      const newItems: RootItem[] = [];
+      for (const item of state.items) {
+        if (item.kind === "offer" && item.block.id === dragId) continue; // skip drag
+        if (item.kind === "offer" && item.block.id === dropId) {
+          newItems.push({ kind: "section", section: newSection }); // replace drop with section
+          continue;
+        }
+        newItems.push(item);
+      }
+
+      return { items: newItems };
+    }),
+
+  moveOfferToSection: (offerId, toSectionId, toIndex) =>
+    set((state) => {
+      // Find and remove the offer from root
+      let movedBlock: Block | null = null;
+      let newItems = state.items.filter((item) => {
+        if (item.kind === "offer" && item.block.id === offerId) {
+          movedBlock = item.block;
+          return false;
+        }
+        return true;
+      });
+
+      if (!movedBlock) return {};
+
+      const block = movedBlock;
+      newItems = newItems.map((item): RootItem => {
+        if (item.kind === "section" && item.section.id === toSectionId) {
+          const newOffers = [...item.section.offers];
+          const clampedIdx = Math.min(toIndex, newOffers.length);
+          newOffers.splice(clampedIdx, 0, block);
+          return { kind: "section", section: { ...item.section, offers: newOffers } };
+        }
+        return item;
+      });
+
+      return { items: newItems };
+    }),
+
+  moveOfferOutOfSection: (offerId, sectionId, toIndex) =>
+    set((state) => {
+      let movedBlock: Block | null = null;
+      const intermediate = state.items.map((item): RootItem => {
+        if (item.kind === "section" && item.section.id === sectionId) {
+          const offer = item.section.offers.find((b) => b.id === offerId);
+          if (offer) movedBlock = offer;
+          return {
+            kind: "section",
+            section: { ...item.section, offers: item.section.offers.filter((b) => b.id !== offerId) },
+          };
+        }
+        return item;
+      });
+
+      if (!movedBlock) return {};
+      const block = movedBlock;
+
+      // Remove empty sections
+      const withoutEmpty = intermediate.filter(
+        (item) => !(item.kind === "section" && item.section.offers.length === 0)
+      );
+
+      const clampedIdx = Math.min(toIndex, withoutEmpty.length);
+      const result = [...withoutEmpty];
+      result.splice(clampedIdx, 0, { kind: "offer", block });
+
+      return { items: result };
+    }),
+
+  moveOfferBetweenSections: (offerId, fromSectionId, toSectionId, toIndex) =>
+    set((state) => {
+      let movedBlock: Block | null = null;
+      const intermediate = state.items.map((item): RootItem => {
+        if (item.kind === "section" && item.section.id === fromSectionId) {
+          const offer = item.section.offers.find((b) => b.id === offerId);
+          if (offer) movedBlock = offer;
+          return {
+            kind: "section",
+            section: { ...item.section, offers: item.section.offers.filter((b) => b.id !== offerId) },
+          };
+        }
+        return item;
+      });
+
+      if (!movedBlock) return {};
+      const block = movedBlock;
+
+      const result = intermediate.map((item): RootItem => {
+        if (item.kind === "section" && item.section.id === toSectionId) {
+          const newOffers = [...item.section.offers];
+          const clampedIdx = Math.min(toIndex, newOffers.length);
+          newOffers.splice(clampedIdx, 0, block);
+          return { kind: "section", section: { ...item.section, offers: newOffers } };
+        }
+        return item;
+      });
+
+      return { items: result };
+    }),
+
+  reorderOffersInSection: (sectionId, offers) =>
+    set((state) => ({
+      items: state.items.map((item): RootItem => {
+        if (item.kind === "section" && item.section.id === sectionId) {
+          return { kind: "section", section: { ...item.section, offers } };
+        }
+        return item;
+      }),
+    })),
+
+  renameSection: (sectionId, title) =>
+    set((state) => ({
+      items: state.items.map((item): RootItem => {
+        if (item.kind === "section" && item.section.id === sectionId) {
+          return { kind: "section", section: { ...item.section, title } };
+        }
+        return item;
+      }),
+    })),
+
+  removeSection: (sectionId) =>
+    set((state) => {
+      const newItems: RootItem[] = [];
+      for (const item of state.items) {
+        if (item.kind === "section" && item.section.id === sectionId) {
+          // Dissolve: insert all offers at this position
+          for (const offer of item.section.offers) {
+            newItems.push({ kind: "offer", block: offer });
+          }
+        } else {
+          newItems.push(item);
+        }
+      }
+      return { items: newItems };
+    }),
+
+  toggleSectionCollapse: (sectionId) =>
+    set((state) => ({
+      items: state.items.map((item): RootItem => {
+        if (item.kind === "section" && item.section.id === sectionId) {
+          return { kind: "section", section: { ...item.section, collapsed: !item.section.collapsed } };
+        }
+        return item;
+      }),
+    })),
+
+  uploadAsset: (key, file) =>
+    set((state) => ({
+      brandKit: {
+        ...state.brandKit,
+        [key]: file ? URL.createObjectURL(file) : null,
+      },
+    })),
+}));
