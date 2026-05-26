@@ -10,9 +10,9 @@ interface ComponentRowProps {
   onAdd: () => void;
 }
 
-const CUBE_SIZE: Record<1 | 2 | 3, number> = { 1: 20, 2: 14, 3: 10 };
+const CUBE_SIZE: Record<1 | 2 | 3 | 4, number> = { 1: 20, 2: 14, 3: 10, 4: 7 };
 
-function IconGrid({ bg, count }: { bg: string; count: 1 | 2 | 3 }) {
+function IconGrid({ bg, count }: { bg: string; count: 1 | 2 | 3 | 4 }) {
   const sz = CUBE_SIZE[count];
   return (
     <div
@@ -28,7 +28,7 @@ function IconGrid({ bg, count }: { bg: string; count: 1 | 2 | 3 }) {
   );
 }
 
-export default function ComponentRow({ title, subtitle, iconBg, count = 1, onAdd }: ComponentRowProps & { count?: 1 | 2 | 3 }) {
+export default function ComponentRow({ title, subtitle, iconBg, count = 1, onAdd }: ComponentRowProps & { count?: 1 | 2 | 3 | 4 }) {
   const [hovered, setHovered] = useState(false);
 
   return (

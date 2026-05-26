@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 export type ActiveTab = "blocks" | "brand-kit";
-export type BlockType = "header" | "footer" | "bundle-1" | "bundle-2" | "bundle-3";
+export type BlockType = "header" | "footer" | "bundle-1" | "bundle-2" | "bundle-3" | "bundle-4";
 export type BundleLayout = "all-main" | "all-sub" | "main-sub";
 
 export interface HeaderConfig {

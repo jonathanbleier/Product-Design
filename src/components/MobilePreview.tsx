@@ -130,7 +130,7 @@ function BlocksScreen({
   const hasFooter = blocks.some((b) => b.type === "footer");
   const headerConfig = headerBlock?.headerConfig;
   const bundleBlocks = blocks.filter(
-    (b) => b.type === "bundle-1" || b.type === "bundle-2" || b.type === "bundle-3"
+    (b) => b.type === "bundle-1" || b.type === "bundle-2" || b.type === "bundle-3" || b.type === "bundle-4"
   );
 
   return (
@@ -301,6 +301,11 @@ function BlocksScreen({
                 {b.type === "bundle-3" && (
                   <ScaledBundle origWidth={338} origHeight={108}>
                     <BundleRow count={3} bgImage={b.config.bgImage} priceButton={priceButtonSrc} offerFont={offerFont} mainProduct={b.config.mainProduct} badge={resolvedAssets.badge} rightDecoration={b.config.rightDecoration} />
+                  </ScaledBundle>
+                )}
+                {b.type === "bundle-4" && (
+                  <ScaledBundle origWidth={338} origHeight={80}>
+                    <BundleRow count={4} bgImage={b.config.bgImage} priceButton={priceButtonSrc} offerFont={offerFont} mainProduct={b.config.mainProduct} badge={resolvedAssets.badge} rightDecoration={b.config.rightDecoration} />
                   </ScaledBundle>
                 )}
               </motion.div>
@@ -671,7 +676,7 @@ function BundleRow({
   badge,
   rightDecoration = null,
 }: {
-  count: 2 | 3;
+  count: 2 | 3 | 4;
   bgImage?: string | null;
   priceButton?: string;
   offerFont?: string;
@@ -680,17 +685,17 @@ function BundleRow({
   rightDecoration?: "badge" | "rightRibbon" | null;
 }) {
   const cards = Array.from({ length: count });
-  const prices = ["$49.90", "$79.90", "$99.90"];
+  const prices = ["$49.90", "$79.90", "$99.90", "$19.90"];
   const mainSrc = mainProduct?.image ?? BUNDLE_MAIN_PRODUCT;
   const mainAmount = mainProduct?.amount ?? "200,000";
-  const cardSz = count === 3 ? 108 : 164;
-  const btnTop = count === 3 ? 82  : 124;
-  const btnH   = count === 3 ? 26  : 40;
-  const imgSz  = count === 3 ? 44  : 68;
-  const gap    = count === 3 ? 14  : 15;
+  const cardSz = count === 4 ? 80 : count === 3 ? 108 : 164;
+  const btnTop = count === 4 ? 60 : count === 3 ? 82  : 124;
+  const btnH   = count === 4 ? 20 : count === 3 ? 26  : 40;
+  const imgSz  = count === 4 ? 32 : count === 3 ? 44  : 68;
+  const gap    = count === 4 ? 6  : count === 3 ? 14  : 15;
 
   return (
-    <div className="flex" style={{ width: count === 3 ? 338 : 343, gap }}>
+    <div className="flex" style={{ width: count === 4 ? 338 : count === 3 ? 338 : 343, gap }}>
       {cards.map((_, i) => (
         <div key={i} className="relative" style={{ width: cardSz, height: cardSz }}>
           {/* Gold card background */}
@@ -700,8 +705,8 @@ function BundleRow({
           <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center gap-1" style={{ top: 10 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={mainSrc} alt="" className="object-contain" style={{ width: imgSz, height: imgSz }} />
-            <p className="leading-none text-white" style={{ fontFamily: offerFont, fontSize: count === 3 ? 10 : 16 }}>{mainAmount}</p>
-            <p className="leading-none line-through" style={{ fontFamily: offerFont, fontSize: count === 3 ? 9 : 12, color: "#ff4747" }}>100,000</p>
+            <p className="leading-none text-white" style={{ fontFamily: offerFont, fontSize: count === 4 ? 8 : count === 3 ? 10 : 16 }}>{mainAmount}</p>
+            <p className="leading-none line-through" style={{ fontFamily: offerFont, fontSize: count === 4 ? 7 : count === 3 ? 9 : 12, color: "#ff4747" }}>100,000</p>
           </div>
 
           {/* Green gradient button — sits at exact Figma position */}
@@ -712,7 +717,7 @@ function BundleRow({
             <div className="absolute inset-0" style={{ background: "linear-gradient(to bottom, #6deb46, #44992a)" }} />
             <div className="absolute inset-0" style={{ boxShadow: "inset 0 0 6px rgba(255,255,255,0.8)" }} />
             <div className="relative flex h-full items-center justify-center">
-              <span className="text-white [text-shadow:0_0_2px_black]" style={{ fontFamily: offerFont, fontSize: count === 3 ? 10 : 14 }}>
+              <span className="text-white [text-shadow:0_0_2px_black]" style={{ fontFamily: offerFont, fontSize: count === 4 ? 8 : count === 3 ? 10 : 14 }}>
                 {prices[i] ?? "$99.90"}
               </span>
             </div>
@@ -726,7 +731,7 @@ function BundleRow({
                 src={badge}
                 alt=""
                 className="absolute object-contain"
-                style={{ width: count === 3 ? 36 : 48, left: -11, top: -8 }}
+                style={{ width: count === 4 ? 26 : count === 3 ? 36 : 48, left: -11, top: -8 }}
                 initial={{ opacity: 0, scale: 0.7 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.7 }}

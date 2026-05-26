@@ -12,10 +12,11 @@ interface AddOfferModalProps {
   anchorEl?: HTMLElement | null;
 }
 
-const OFFER_ROWS: { type: BlockType; title: string; subtitle: string; iconBg: string; count: 1 | 2 | 3 }[] = [
+const OFFER_ROWS: { type: BlockType; title: string; subtitle: string; iconBg: string; count: 1 | 2 | 3 | 4 }[] = [
   { type: "bundle-1", title: "Bundle / 1 in a row", subtitle: "Offers", iconBg: "#ddd6fe", count: 1 },
   { type: "bundle-2", title: "Bundle / 2 in a row", subtitle: "Offers", iconBg: "#ddd6fe", count: 2 },
   { type: "bundle-3", title: "Bundle / 3 in a row", subtitle: "Offers", iconBg: "#ddd6fe", count: 3 },
+  { type: "bundle-4", title: "Bundle / 4 in a row", subtitle: "Offers", iconBg: "#ddd6fe", count: 4 },
 ];
 
 export default function AddOfferModal({ open, onClose, onAdd, anchorEl }: AddOfferModalProps) {
