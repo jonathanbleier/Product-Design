@@ -11,7 +11,7 @@ No terminal knowledge required — Claude handles all git operations for you.
 | Name | GitHub | Folder |
 |------|--------|--------|
 | Jonathan | @jonathanbleier | `/designers/jonathan` |
-| Designer 2 | — | `/designers/designer-2` |
+| Porator | — | `/designers/porator` |
 | Designer 3 | — | `/designers/designer-3` |
 | Designer 4 | — | `/designers/designer-4` |
 
